@@ -1,0 +1,664 @@
+function normalizeUrl(raw = "") {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+}
+
+function renderRichText(text, fallbackLink, accent) {
+  if (!text) return null;
+  const parts = String(text).split(
+    /(•\s*GitHub|•\s*Live Demo|\[[^\]]+\]\([^)]+\)|https?:\/\/[^\s)]+)/gi
+  );
+  return parts.map((part, i) => {
+    if (!part) return null;
+    const trimmed = part.trim();
+    if (/^•\s*GitHub$/i.test(trimmed)) {
+      const href = fallbackLink
+        ? normalizeUrl(fallbackLink)
+        : "https://github.com/kuvaleshcd-hue";
+      return (
+        <span key={i}>
+          •{" "}
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2"
+            style={{ color: accent }}
+          >
+            GitHub
+          </a>
+        </span>
+      );
+    }
+    if (/^•\s*Live Demo$/i.test(trimmed)) {
+      return (
+        <span key={i}>
+          •{" "}
+          <a
+            href="https://kuvalesh.netlify.app"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2"
+            style={{ color: accent }}
+          >
+            Live Demo
+          </a>
+        </span>
+      );
+    }
+    const mdMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (mdMatch) {
+      return (
+        <a
+          key={i}
+          href={normalizeUrl(mdMatch[2])}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2"
+          style={{ color: accent }}
+        >
+          {mdMatch[1]}
+        </a>
+      );
+    }
+    if (/^https?:\/\//i.test(trimmed)) {
+      return (
+        <a
+          key={i}
+          href={trimmed}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2"
+          style={{ color: accent }}
+        >
+          {trimmed.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+        </a>
+      );
+    }
+    return part;
+  });
+}
+
+export default function ResumePreview({ resume }) {
+  const template = resume?.template || "ats";
+  const accent = /^#[0-9a-fA-F]{6}$/.test(resume?.accentColor || "")
+    ? resume.accentColor
+    : "#1d4ed8";
+  const p = resume?.personalInfo || {};
+
+  const contacts = [p.email, p.phone, p.location, p.linkedin, p.github, p.website]
+    .map((v) => String(v || "").trim())
+    .filter(Boolean);
+
+  const validSkills = (resume?.skills || []).filter(
+    (g) => (g.items || []).filter(Boolean).length > 0
+  );
+  const validExp = (resume?.experience || []).filter((e) => e.role || e.company);
+  const validProjects = (resume?.projects || []).filter((pr) => pr.name);
+  const validEdu = (resume?.education || []).filter((ed) => ed.school || ed.degree);
+  const validCerts = (resume?.certifications || []).filter((c) => c.name);
+  const validAchievements = (resume?.achievements || []).filter(Boolean);
+
+  const summaryHeading = resume?.summaryHeading || "OBJECTIVE";
+  const projectsTitle = resume?.projectsTitle || "Projects";
+  const achievementsTitle = resume?.achievementsTitle || "PUBLICATIONS & ACHIEVEMENTS";
+
+  const ExperienceSection = ({ headingStyle, showRule = false }) =>
+    validExp.length > 0 ? (
+      <section className="mb-3">
+        <div className={showRule ? "mb-1" : ""}>
+          <h2 style={headingStyle}>Experience</h2>
+          {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
+        </div>
+        <div className="mt-1.5 space-y-2">
+          {validExp.map((exp, idx) => (
+            <div key={idx}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="text-[10pt] font-bold text-slate-900">
+                  {exp.role || "Role"}
+                  {exp.company && (
+                    <span className="font-medium text-slate-700"> — {exp.company}</span>
+                  )}
+                </div>
+                <div className="text-[8.5pt] text-slate-600">
+                  {[exp.startDate, exp.current ? "Present" : exp.endDate]
+                    .filter(Boolean)
+                    .join(" – ")}
+                  {exp.location ? ` · ${exp.location}` : ""}
+                </div>
+              </div>
+              {exp.subtitle && (
+                <div className="text-[8.6pt] italic text-slate-600">{exp.subtitle}</div>
+              )}
+              {(exp.bullets || []).filter(Boolean).length > 0 && (
+                <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[9pt] leading-snug text-slate-800">
+                  {exp.bullets.filter(Boolean).map((b, i) => (
+                    <li key={i}>
+                      {renderRichText(b.replace(/^[•\-*]\s*/, ""), "", accent)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    ) : null;
+
+  const ProjectsSection = ({ headingStyle, showRule = false, linkTitle = false }) =>
+    validProjects.length > 0 ? (
+      <section className="mb-3">
+        <div className={showRule ? "mb-1" : ""}>
+          <h2 style={headingStyle}>{projectsTitle}</h2>
+          {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
+        </div>
+        <div className="mt-1.5 space-y-2">
+          {validProjects.map((pr, idx) => {
+            const pipeIdx = String(pr.name || "").indexOf(" | ");
+            const mainName = pipeIdx > 0 ? pr.name.slice(0, pipeIdx) : pr.name;
+            const tagline = pipeIdx > 0 ? pr.name.slice(pipeIdx) : "";
+            return (
+              <div key={idx}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="text-[10pt] font-bold text-slate-900">
+                    {linkTitle && pr.link ? (
+                      <a
+                        href={normalizeUrl(pr.link)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline underline-offset-2"
+                        style={{ color: accent }}
+                      >
+                        {mainName}
+                      </a>
+                    ) : (
+                      <span>{mainName}</span>
+                    )}
+                    {tagline && <span>{tagline}</span>}
+                    {pr.role && (
+                      <span className="font-medium text-slate-600"> ({pr.role})</span>
+                    )}
+                  </div>
+                  <div className="text-[8.5pt] text-slate-600">
+                    {pr.date || (pr.techStack || []).filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+                {pr.subtitle && (
+                  <div className="text-[8.6pt] italic text-slate-600">{pr.subtitle}</div>
+                )}
+                {pr.description && (
+                  <p className="mt-0.5 text-[9pt] text-slate-700">{pr.description}</p>
+                )}
+                {(pr.bullets || []).filter(Boolean).length > 0 && (
+                  <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[9pt] leading-snug text-slate-800">
+                    {pr.bullets.filter(Boolean).map((b, i) => (
+                      <li key={i}>
+                        {renderRichText(b.replace(/^[•\-*]\s*/, ""), pr.link, accent)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!linkTitle && pr.link && (
+                  <div className="mt-0.5 text-[8.2pt]" style={{ color: accent }}>
+                    {pr.link}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    ) : null;
+
+  const EducationSection = ({ headingStyle, compact = false, showRule = false }) =>
+    validEdu.length > 0 ? (
+      <section className="mb-3">
+        <div className={showRule ? "mb-1" : ""}>
+          <h2 style={headingStyle}>Education</h2>
+          {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
+        </div>
+        <div className="mt-1.5 space-y-1.5">
+          {validEdu.map((ed, idx) => (
+            <div key={idx}>
+              <div
+                className={
+                  compact
+                    ? "block"
+                    : "flex flex-wrap items-baseline justify-between gap-2"
+                }
+              >
+                <div className="text-[9.6pt] font-bold text-slate-900">
+                  {[ed.degree, ed.field].filter(Boolean).join(" in ") || "Degree"}
+                  {ed.school && (
+                    <span className="font-medium text-slate-700"> — {ed.school}</span>
+                  )}
+                </div>
+                <div className="text-[8.4pt] text-slate-600">
+                  {[ed.startDate, ed.endDate].filter(Boolean).join(" – ")}
+                  {ed.gpa ? ` · GPA ${ed.gpa}` : ""}
+                </div>
+              </div>
+              {ed.location && (
+                <div className="text-[8.4pt] text-slate-600">{ed.location}</div>
+              )}
+              {(ed.highlights || []).filter(Boolean).length > 0 && (
+                <ul className="mt-0.5 list-disc pl-4 text-[8.8pt] text-slate-700">
+                  {ed.highlights.filter(Boolean).map((h, i) => (
+                    <li key={i}>{h}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    ) : null;
+
+  const CertSection = ({ headingStyle, showRule = false }) =>
+    validCerts.length > 0 ? (
+      <section className="mb-3">
+        <div className={showRule ? "mb-1" : ""}>
+          <h2 style={headingStyle}>Certifications</h2>
+          {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
+        </div>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[9pt] text-slate-800">
+          {validCerts.map((c, idx) => (
+            <li key={idx}>
+              <strong>{c.name}</strong>
+              {c.issuer ? ` — ${c.issuer}` : ""}
+              {c.date ? ` (${c.date})` : ""}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
+  const AchievementsSection = ({ headingStyle, showRule = false }) =>
+    validAchievements.length > 0 ? (
+      <section className="mb-3">
+        <div className={showRule ? "mb-1" : ""}>
+          <h2 style={headingStyle}>{achievementsTitle}</h2>
+          {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
+        </div>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[9pt] leading-snug text-slate-800">
+          {validAchievements.map((a, idx) => (
+            <li key={idx}>{renderRichText(a.replace(/^[•\-*]\s*/, ""), "", accent)}</li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
+  const SkillsSection = ({ headingStyle, mode = "pills", showRule = false }) =>
+    validSkills.length > 0 ? (
+      <section className="mb-3">
+        <div className={showRule ? "mb-1" : ""}>
+          <h2 style={headingStyle}>
+            {mode === "table" ? "TECHNICAL SKILLS" : "Skills"}
+          </h2>
+          {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
+        </div>
+        {mode === "table" ? (
+          <table className="mt-1.5 w-full border-collapse text-[8.6pt]">
+            <tbody>
+              {validSkills.map((g, idx) => (
+                <tr key={idx}>
+                  <td className="w-36 border border-slate-300 bg-slate-50 px-2 py-1 font-bold text-slate-900">
+                    {g.category || "Skills"}
+                  </td>
+                  <td className="border border-slate-300 px-2 py-1 text-slate-800">
+                    {g.items.filter(Boolean).join(", ")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : mode === "inline" ? (
+          <div className="space-y-1 text-[9.2pt] text-slate-800">
+            {validSkills.map((g, idx) => (
+              <div key={idx}>
+                <strong className="text-slate-900">{g.category || "Skills"}:</strong>{" "}
+                {g.items.filter(Boolean).join(", ")}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {validSkills.map((g, idx) => (
+              <div key={idx}>
+                <div className="mb-1 text-[8.3pt] font-semibold text-slate-700">
+                  {g.category || "Skills"}
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {g.items.filter(Boolean).map((item, i) => (
+                    <span
+                      key={i}
+                      className="rounded border px-1.5 py-0.5 text-[8pt] text-slate-800"
+                      style={{
+                        borderColor: template === "bold" ? accent : "#cbd5e1",
+                        backgroundColor: template === "modern" ? "#ffffff" : "#f8fafc",
+                      }}
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    ) : null;
+
+  if (template === "ats") {
+    const headingStyle = {
+      fontSize: "10pt",
+      fontWeight: 800,
+      textTransform: "uppercase",
+      letterSpacing: "0.05em",
+      color: accent,
+      marginBottom: "2px",
+    };
+
+    const contactNodes = [];
+    if (p.phone) contactNodes.push(<span key="phone">{p.phone}</span>);
+    if (p.email) {
+      contactNodes.push(
+        <a
+          key="email"
+          href={`mailto:${p.email}`}
+          className="underline underline-offset-2"
+          style={{ color: accent }}
+        >
+          {p.email}
+        </a>
+      );
+    }
+    if (p.website) {
+      contactNodes.push(
+        <a
+          key="web"
+          href={normalizeUrl(p.website)}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2"
+          style={{ color: accent }}
+        >
+          {p.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+        </a>
+      );
+    }
+    if (p.github) {
+      const ghHref = p.github.includes("github.com/")
+        ? normalizeUrl(p.github)
+        : `https://github.com/${p.github.replace(/^GitHub:\s*/i, "")}`;
+      const ghLabel = p.github.includes("github.com/")
+        ? `GitHub: ${p.github.split("github.com/")[1]}`
+        : p.github.startsWith("GitHub:")
+        ? p.github
+        : `GitHub: ${p.github}`;
+      contactNodes.push(
+        <a
+          key="gh"
+          href={ghHref}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2"
+          style={{ color: accent }}
+        >
+          {ghLabel}
+        </a>
+      );
+    }
+    if (p.linkedin) {
+      contactNodes.push(
+        <a
+          key="li"
+          href={normalizeUrl(p.linkedin)}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2"
+          style={{ color: accent }}
+        >
+          {p.linkedin}
+        </a>
+      );
+    }
+
+    return (
+      <article className="paper-sheet mx-auto w-full max-w-[210mm] min-h-[297mm] p-7 shadow-lg sm:px-9 sm:py-7">
+        <div className="mb-3 text-center">
+          <div className="text-[20pt] font-extrabold uppercase tracking-wide text-slate-950">
+            {p.fullName || "YOUR NAME"}
+          </div>
+          {p.location && (
+            <div className="mt-0.5 text-[9.5pt] font-medium text-slate-700">
+              {p.location}
+            </div>
+          )}
+          {contactNodes.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[8.8pt] text-slate-900">
+              {contactNodes.map((node, i) => (
+                <span key={i} className="inline-flex items-center gap-2">
+                  {i > 0 && <span className="text-slate-400">•</span>}
+                  {node}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {resume?.summary && (
+          <section className="mb-3">
+            <div className="mb-1">
+              <h2 style={headingStyle}>{summaryHeading}</h2>
+              <div className="h-[1.2px] w-full bg-[#1e3a8a]" />
+            </div>
+            <p className="mt-1 text-justify text-[9pt] leading-relaxed text-slate-800">
+              {resume.summary}
+            </p>
+          </section>
+        )}
+
+        <EducationSection headingStyle={headingStyle} showRule />
+        <ProjectsSection headingStyle={headingStyle} showRule linkTitle />
+        <SkillsSection headingStyle={headingStyle} mode="table" showRule />
+        <ExperienceSection headingStyle={headingStyle} showRule />
+        <CertSection headingStyle={headingStyle} showRule />
+        <AchievementsSection headingStyle={headingStyle} showRule />
+      </article>
+    );
+  }
+
+  if (template === "classic") {
+    const headingStyle = {
+      fontSize: "10.5pt",
+      textTransform: "uppercase",
+      letterSpacing: "0.08em",
+      borderBottom: "1px solid #d1d5db",
+      paddingBottom: "2px",
+      marginBottom: "7px",
+      color: accent,
+      fontWeight: 700,
+    };
+
+    return (
+      <article
+        className="paper-sheet mx-auto w-full max-w-[210mm] min-h-[297mm] p-8 shadow-lg sm:p-10"
+        style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+      >
+        <div className="mb-4 border-b-2 border-slate-900 pb-3 text-center">
+          <div className="text-[22pt] font-bold leading-tight text-slate-950">
+            {p.fullName || "Your Name"}
+          </div>
+          {p.headline && (
+            <div className="mt-1 text-[10.5pt] italic text-slate-700">{p.headline}</div>
+          )}
+          {contacts.length > 0 && (
+            <div className="mt-1.5 text-[8.8pt] text-slate-600">
+              {contacts.join(" · ")}
+            </div>
+          )}
+        </div>
+
+        {resume?.summary && (
+          <section className="mb-3">
+            <h2 style={headingStyle}>{summaryHeading}</h2>
+            <p className="text-[9.5pt] leading-relaxed text-slate-800">{resume.summary}</p>
+          </section>
+        )}
+        <ExperienceSection headingStyle={headingStyle} />
+        <ProjectsSection headingStyle={headingStyle} />
+        <SkillsSection headingStyle={headingStyle} mode="inline" />
+        <EducationSection headingStyle={headingStyle} />
+        <CertSection headingStyle={headingStyle} />
+        <AchievementsSection headingStyle={headingStyle} />
+      </article>
+    );
+  }
+
+  if (template === "minimal") {
+    const headingStyle = {
+      fontSize: "9pt",
+      textTransform: "uppercase",
+      letterSpacing: "0.14em",
+      color: "#64748b",
+      marginBottom: "7px",
+      fontWeight: 700,
+    };
+
+    return (
+      <article className="paper-sheet mx-auto w-full max-w-[210mm] min-h-[297mm] p-8 shadow-lg sm:p-10">
+        <div className="mb-5">
+          <div className="text-[22pt] font-bold tracking-tight text-slate-950">
+            {p.fullName || "Your Name"}
+          </div>
+          {p.headline && (
+            <div className="mt-0.5 text-[10.5pt] font-medium" style={{ color: accent }}>
+              {p.headline}
+            </div>
+          )}
+          {contacts.length > 0 && (
+            <div className="mt-2 text-[8.8pt] text-slate-500">
+              {contacts.join("  |  ")}
+            </div>
+          )}
+        </div>
+
+        {resume?.summary && (
+          <section className="mb-3">
+            <h2 style={headingStyle}>{summaryHeading}</h2>
+            <p className="text-[9.5pt] leading-relaxed text-slate-700">{resume.summary}</p>
+          </section>
+        )}
+        <SkillsSection headingStyle={headingStyle} mode="pills" />
+        <ExperienceSection headingStyle={headingStyle} />
+        <ProjectsSection headingStyle={headingStyle} />
+        <EducationSection headingStyle={headingStyle} />
+        <CertSection headingStyle={headingStyle} />
+        <AchievementsSection headingStyle={headingStyle} />
+      </article>
+    );
+  }
+
+  if (template === "bold") {
+    const headingStyle = {
+      fontSize: "10pt",
+      textTransform: "uppercase",
+      letterSpacing: "0.06em",
+      color: accent,
+      borderLeft: `3.5px solid ${accent}`,
+      paddingLeft: "8px",
+      marginBottom: "7px",
+      fontWeight: 800,
+    };
+
+    return (
+      <article className="paper-sheet mx-auto w-full max-w-[210mm] min-h-[297mm] overflow-hidden shadow-lg">
+        <div className="px-8 py-7 text-white sm:px-10" style={{ backgroundColor: accent }}>
+          <div className="text-[23pt] font-extrabold leading-tight">
+            {p.fullName || "Your Name"}
+          </div>
+          {p.headline && (
+            <div className="mt-1 text-[11pt] font-medium opacity-95">{p.headline}</div>
+          )}
+          {contacts.length > 0 && (
+            <div className="mt-2.5 text-[8.8pt] opacity-90">
+              {contacts.join("  •  ")}
+            </div>
+          )}
+        </div>
+        <div className="p-8 sm:px-10 sm:py-7">
+          {resume?.summary && (
+            <section className="mb-3">
+              <h2 style={headingStyle}>{summaryHeading}</h2>
+              <p className="text-[9.5pt] leading-relaxed text-slate-800">{resume.summary}</p>
+            </section>
+          )}
+          <ExperienceSection headingStyle={headingStyle} />
+          <ProjectsSection headingStyle={headingStyle} />
+          <SkillsSection headingStyle={headingStyle} mode="pills" />
+          <EducationSection headingStyle={headingStyle} />
+          <CertSection headingStyle={headingStyle} />
+          <AchievementsSection headingStyle={headingStyle} />
+        </div>
+      </article>
+    );
+  }
+
+  // Modern Two-Column
+  const headingStyle = {
+    fontSize: "9.2pt",
+    textTransform: "uppercase",
+    letterSpacing: "0.09em",
+    color: accent,
+    borderBottom: "1.5px solid #e2e8f0",
+    paddingBottom: "3px",
+    marginBottom: "7px",
+    fontWeight: 700,
+  };
+
+  return (
+    <article className="paper-sheet mx-auto grid w-full max-w-[210mm] min-h-[297mm] grid-cols-1 shadow-lg sm:grid-cols-[34%_66%]">
+      <div className="border-r border-slate-200 bg-slate-50 p-6">
+        <div className="mb-4">
+          <div className="text-[18pt] font-bold leading-tight text-slate-950">
+            {p.fullName || "Your Name"}
+          </div>
+          {p.headline && (
+            <div className="mt-1 text-[9.5pt] font-semibold" style={{ color: accent }}>
+              {p.headline}
+            </div>
+          )}
+        </div>
+
+        {contacts.length > 0 && (
+          <section className="mb-4">
+            <h2 style={headingStyle}>Contact</h2>
+            <ul className="space-y-1 text-[8.4pt] text-slate-700 break-words">
+              {contacts.map((c, idx) => (
+                <li key={idx}>{c}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <SkillsSection headingStyle={headingStyle} mode="pills" />
+        <EducationSection headingStyle={headingStyle} compact />
+        <CertSection headingStyle={headingStyle} />
+      </div>
+
+      <div className="p-6 sm:p-7">
+        {resume?.summary && (
+          <section className="mb-3">
+            <h2 style={headingStyle}>{summaryHeading}</h2>
+            <p className="text-[9.5pt] leading-relaxed text-slate-800">{resume.summary}</p>
+          </section>
+        )}
+        <ExperienceSection headingStyle={headingStyle} />
+        <ProjectsSection headingStyle={headingStyle} />
+        <AchievementsSection headingStyle={headingStyle} />
+      </div>
+    </article>
+  );
+}

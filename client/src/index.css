@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  --bg-canvas: light-dark(#f4f6fb, #090d16);
+  --bg-surface: light-dark(#ffffff, #111827);
+  --bg-subtle: light-dark(#f8fafc, #182234);
+  --bg-muted: light-dark(#eef2f7, #1f2b40);
+  --text-primary: light-dark(#0f172a, #f1f5f9);
+  --text-secondary: light-dark(#475569, #94a3b8);
+  --text-muted: light-dark(#64748b, #64748b);
+  --border-subtle: light-dark(#e2e8f0, #25334a);
+  --border-strong: light-dark(#94a3b8, #475569);
+
+  --brand: light-dark(#2563eb, #60a5fa);
+  --brand-hover: light-dark(#1d4ed8, #3b82f6);
+  --brand-contrast: light-dark(#ffffff, #081226);
+  --brand-soft: light-dark(#eff6ff, #172554);
+
+  --success: light-dark(#15803d, #4ade80);
+  --success-soft: light-dark(#f0fdf4, #052e16);
+  --warning: light-dark(#b45309, #fbbf24);
+  --warning-soft: light-dark(#fffbeb, #2c1a03);
+  --danger: light-dark(#b91c1c, #f87171);
+  --danger-soft: light-dark(#fef2f2, #3b0a0a);
+
+  --scrollbar-track: light-dark(#eef2f7, #111827);
+  --scrollbar-thumb: light-dark(#94a3b8, #475569);
+
+  accent-color: var(--brand);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    color-scheme: dark;
+  }
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 100;
+  padding: 0.65rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--brand);
+  color: var(--brand-contrast);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:where(a:any-link, button, input, select, textarea, summary):focus-visible {
+  outline: 2.5px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Form interaction validation only after user commits/interacts */
+.field-input {
+  width: 100%;
+  min-block-size: 2.65rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: max(0.9375rem, 1em);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.field-input:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.field-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--danger);
+  background-color: var(--danger-soft);
+}
+
+.field-input:is(:user-valid, .user-valid-fallback) {
+  border-color: var(--success);
+}
+
+.field-error {
+  display: none;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--danger);
+}
+
+.field-input:is(:user-invalid, .user-invalid-fallback) + .field-error {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Native <dialog> modal scroll containment & backdrop */
+dialog.app-dialog {
+  margin: auto;
+  max-inline-size: min(32rem, calc(100% - 2rem));
+  inline-size: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  padding: 0;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 24px 48px -12px rgb(2 6 23 / 0.35);
+}
+
+dialog.app-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.app-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(2 6 23 / 0.58);
+  backdrop-filter: blur(4px);
+}
+
+.scroll-pane {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+/* Force light paper surface for realistic A4 Resume & Cover Letter previews */
+.paper-sheet {
+  color-scheme: light;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+@media (forced-colors: active) {
+  .surface-card,
+  dialog.app-dialog {
+    border: 1px solid CanvasText;
+  }
+}
