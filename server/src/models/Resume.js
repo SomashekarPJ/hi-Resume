@@ -35,6 +35,7 @@ const projectSchema = new mongoose.Schema(
     date: { type: String, default: "", trim: true },
     subtitle: { type: String, default: "", trim: true },
     link: { type: String, default: "", trim: true },
+    demoLink: { type: String, default: "", trim: true },
     techStack: { type: [String], default: [] },
     description: { type: String, default: "", trim: true },
     bullets: { type: [String], default: [] },
@@ -138,6 +139,10 @@ const resumeSchema = new mongoose.Schema(
       default: [],
     },
     achievements: {
+      type: [String],
+      default: [],
+    },
+    languages: {
       type: [String],
       default: [],
     },

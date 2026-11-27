@@ -67,6 +67,16 @@ const renderBullets = (bullets = [], fallbackLink = "") => {
 const renderSkillsList = (skills = [], mode = "inline") => {
   const valid = (skills || []).filter((g) => (g.items || []).filter(Boolean).length);
   if (!valid.length) return "";
+  if (mode === "bullets") {
+    return `<ul class="bullets skills-bullets">${valid
+      .map(
+        (g) =>
+          `<li><strong>${esc(g.category || "Skills")}:</strong> ${esc(
+            (g.items || []).filter(Boolean).join(", ")
+          )}</li>`
+      )
+      .join("")}</ul>`;
+  }
   if (mode === "table") {
     return `<table class="skills-table"><tbody>${valid
       .map(
@@ -101,88 +111,76 @@ const renderSkillsList = (skills = [], mode = "inline") => {
     .join("");
 };
 
-const renderExperience = (experience = []) =>
+const renderExperience = (experience = [], isAts = false) =>
   (experience || [])
     .filter((e) => e.role || e.company)
     .map(
       (exp) => `
     <div class="entry">
       <div class="entry-head">
-        <div>
-          <span class="entry-title">${esc(exp.role)}</span>
-          ${exp.company ? `<span class="entry-org"> — ${esc(exp.company)}</span>` : ""}
-        </div>
-        <div class="entry-meta">
-          ${esc(
-            [exp.startDate, exp.current ? "Present" : exp.endDate]
-              .filter(Boolean)
-              .join(" – ")
-          )}
-          ${exp.location ? ` · ${esc(exp.location)}` : ""}
-        </div>
+        <span class="entry-title">${esc(isAts ? (exp.company || exp.role) : (exp.role || exp.company))}</span>
+        <span class="entry-meta">${esc(
+          [exp.startDate, exp.current ? "Present" : exp.endDate]
+            .filter(Boolean)
+            .join(" – ")
+        )}</span>
       </div>
+      ${isAts && exp.role && exp.company ? `<div class="entry-sub">${esc(exp.role)}</div>` : (!isAts && exp.company ? `<div class="entry-sub">${esc(exp.company)}</div>` : "")}
       ${exp.subtitle ? `<div class="entry-sub">${esc(exp.subtitle)}</div>` : ""}
       ${renderBullets(exp.bullets)}
     </div>`
     )
     .join("");
 
-const renderProjects = (projects = [], linkTitle = false) =>
+const renderProjects = (projects = [], isAts = false) =>
   (projects || [])
     .filter((pr) => pr.name)
     .map((pr) => {
-      const pipeIdx = String(pr.name || "").indexOf(" | ");
-      const mainName = pipeIdx > 0 ? pr.name.slice(0, pipeIdx) : pr.name;
-      const tagline = pipeIdx > 0 ? pr.name.slice(pipeIdx) : "";
-      const titleHtml =
-        linkTitle && pr.link
-          ? `<a href="${esc(normalizeHttpUrl(pr.link))}" class="proj-link">${esc(
-              mainName
-            )}</a>${esc(tagline)}`
-          : `${esc(mainName)}${esc(tagline)}${
-              pr.role ? ` <span class="entry-org">(${esc(pr.role)})</span>` : ""
-            }`;
+      const cleanName = pr.name.replace(/\s*\|\s*(GitHub|Live Demo)(\s*\|\s*(GitHub|Live Demo))?$/i, "");
+      const hasGh = Boolean(pr.link || /GitHub/i.test(pr.name));
+      const ghHref = pr.link ? normalizeHttpUrl(pr.link) : "https://github.com/kuvaleshcd-hue";
+      const hasDemo = Boolean(pr.demoLink || /Live Demo/i.test(pr.name));
+      const demoHref = pr.demoLink ? normalizeHttpUrl(pr.demoLink) : "https://kuvalesh.netlify.app";
+
+      let linksHtml = "";
+      if (hasGh) {
+        linksHtml += ` | <a href="${esc(ghHref)}" class="proj-link">GitHub</a>`;
+      }
+      if (hasDemo) {
+        linksHtml += ` | <a href="${esc(demoHref)}" class="proj-link">Live Demo</a>`;
+      }
 
       return `
     <div class="entry">
       <div class="entry-head">
-        <div class="entry-title">${titleHtml}</div>
-        <div class="entry-meta">${esc(
-          pr.date || (pr.techStack || []).filter(Boolean).join(" · ")
-        )}</div>
+        <div class="entry-title"><span>${esc(cleanName)}</span>${linksHtml}</div>
+        <div class="entry-meta">${esc(pr.date || "")}</div>
       </div>
       ${pr.subtitle ? `<div class="entry-sub">${esc(pr.subtitle)}</div>` : ""}
       ${pr.description ? `<p class="desc">${esc(pr.description)}</p>` : ""}
       ${renderBullets(pr.bullets, pr.link)}
-      ${
-        !linkTitle && pr.link
-          ? `<div class="link-note">${esc(pr.link)}</div>`
-          : ""
-      }
     </div>`;
     })
     .join("");
 
-const renderEducation = (education = []) =>
+const renderEducation = (education = [], isAts = false) =>
   (education || [])
     .filter((ed) => ed.school || ed.degree)
     .map(
       (ed) => `
     <div class="entry">
       <div class="entry-head">
-        <div>
-          <span class="entry-title">${esc(
-            [ed.degree, ed.field].filter(Boolean).join(" in ")
-          )}</span>
-          ${ed.school ? `<span class="entry-org"> — ${esc(ed.school)}</span>` : ""}
-        </div>
-        <div class="entry-meta">
-          ${esc([ed.startDate, ed.endDate].filter(Boolean).join(" – "))}
-          ${ed.gpa ? ` · GPA ${esc(ed.gpa)}` : ""}
-        </div>
+        <span class="entry-title">${esc(isAts ? (ed.school || ed.degree) : ([ed.degree, ed.field].filter(Boolean).join(" in ") || ed.school))}</span>
+        <span class="entry-meta">${esc(
+          [ed.startDate, ed.endDate].filter(Boolean).join(" – ")
+        )}</span>
       </div>
-      ${ed.location ? `<div class="entry-sub">${esc(ed.location)}</div>` : ""}
-      ${renderBullets(ed.highlights)}
+      <div class="entry-sub">${esc(
+        isAts
+          ? ([ed.degree, ed.field].filter(Boolean).join(" in ") || "Degree")
+          : (ed.school || "")
+      )}${ed.gpa ? ` · GPA ${esc(ed.gpa)}` : ""}</div>
+      ${(ed.highlights || []).length ? renderBullets(ed.highlights) : ""}
     </div>`
     )
     .join("");
@@ -206,6 +204,12 @@ const renderAchievements = (achievements = []) => {
   return renderBullets(valid);
 };
 
+const renderLanguages = (languages = []) => {
+  const valid = (languages || []).map((l) => String(l || "").trim()).filter(Boolean);
+  if (!valid.length) return "";
+  return `<ul class="bullets"><li>${esc(valid.join(", "))}</li></ul>`;
+};
+
 function buildResumeHtml(resume = {}) {
   const template = ["ats", "classic", "modern", "minimal", "bold"].includes(
     resume.template
@@ -216,26 +220,26 @@ function buildResumeHtml(resume = {}) {
   const p = resume.personalInfo || {};
   const contacts = cleanContactLinks(p);
 
-  const summaryTitle = resume.summaryHeading || "OBJECTIVE";
-  const projHeading = resume.projectsTitle || "Projects";
-  const achHeading = resume.achievementsTitle || "PUBLICATIONS & ACHIEVEMENTS";
+  const summaryTitle = resume.summaryHeading || "PROFESSIONAL SUMMARY";
+  const projHeading = resume.projectsTitle || "PROJECTS";
+  const achHeading = resume.achievementsTitle || "HONORS & ACHIEVEMENTS";
 
   const summaryBlock = resume.summary
     ? `<section class="section"><h2>${esc(summaryTitle)}</h2><p class="summary">${esc(
         resume.summary
       )}</p></section>`
     : "";
-  const expHtml = renderExperience(resume.experience);
+  const expHtml = renderExperience(resume.experience, template === "ats");
   const expBlock = expHtml
-    ? `<section class="section"><h2>Experience</h2>${expHtml}</section>`
+    ? `<section class="section"><h2>WORK EXPERIENCE</h2>${expHtml}</section>`
     : "";
   const projHtml = renderProjects(resume.projects, template === "ats");
   const projBlock = projHtml
     ? `<section class="section"><h2>${esc(projHeading)}</h2>${projHtml}</section>`
     : "";
-  const eduHtml = renderEducation(resume.education);
+  const eduHtml = renderEducation(resume.education, template === "ats");
   const eduBlock = eduHtml
-    ? `<section class="section"><h2>Education</h2>${eduHtml}</section>`
+    ? `<section class="section"><h2>EDUCATION</h2>${eduHtml}</section>`
     : "";
   const certHtml = renderCertifications(resume.certifications);
   const certBlock = certHtml
@@ -245,18 +249,25 @@ function buildResumeHtml(resume = {}) {
   const achBlock = achHtml
     ? `<section class="section"><h2>${esc(achHeading)}</h2>${achHtml}</section>`
     : "";
+  const langHtml = renderLanguages(resume.languages);
+  const langBlock = langHtml
+    ? `<section class="section"><h2>LANGUAGES</h2>${langHtml}</section>`
+    : "";
 
   let bodyHtml = "";
   let templateCss = "";
 
   if (template === "ats") {
-    const contactTokens = [];
-    if (p.phone) contactTokens.push(`<span>${esc(p.phone)}</span>`);
+    const row1Tokens = [];
+    if (p.location) row1Tokens.push(`<span>${esc(p.location)}</span>`);
+    if (p.phone) row1Tokens.push(`<span>${esc(p.phone)}</span>`);
     if (p.email) {
-      contactTokens.push(`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`);
+      row1Tokens.push(`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>`);
     }
+
+    const row2Tokens = [];
     if (p.website) {
-      contactTokens.push(
+      row2Tokens.push(
         `<a href="${esc(normalizeHttpUrl(p.website))}">${esc(
           p.website.replace(/^https?:\/\//, "").replace(/\/$/, "")
         )}</a>`
@@ -271,15 +282,15 @@ function buildResumeHtml(resume = {}) {
         : p.github.startsWith("GitHub:")
         ? p.github
         : `GitHub: ${p.github}`;
-      contactTokens.push(`<a href="${esc(ghHref)}">${esc(ghLabel)}</a>`);
+      row2Tokens.push(`<a href="${esc(ghHref)}">${esc(ghLabel)}</a>`);
     }
     if (p.linkedin) {
-      contactTokens.push(
+      row2Tokens.push(
         `<a href="${esc(normalizeHttpUrl(p.linkedin))}">${esc(p.linkedin)}</a>`
       );
     }
 
-    const skillsHtml = renderSkillsList(resume.skills, "table");
+    const skillsHtml = renderSkillsList(resume.skills, "bullets");
     const skillsBlock = skillsHtml
       ? `<section class="section"><h2>TECHNICAL SKILLS</h2>${skillsHtml}</section>`
       : "";
@@ -287,31 +298,32 @@ function buildResumeHtml(resume = {}) {
     bodyHtml = `
       <header class="ats-header">
         <h1>${esc((p.fullName || "YOUR NAME").toUpperCase())}</h1>
-        ${p.location ? `<div class="ats-loc">${esc(p.location)}</div>` : ""}
-        <div class="ats-contacts">${contactTokens.join(" &nbsp;•&nbsp; ")}</div>
+        ${row1Tokens.length ? `<div class="ats-subline">${row1Tokens.join(" &nbsp;|&nbsp; ")}</div>` : ""}
+        ${row2Tokens.length ? `<div class="ats-subline">${row2Tokens.join(" &nbsp;|&nbsp; ")}</div>` : ""}
       </header>
       ${summaryBlock}
       ${eduBlock}
-      ${projBlock}
       ${skillsBlock}
       ${expBlock}
-      ${certBlock}
+      ${projBlock}
       ${achBlock}
+      ${langBlock}
     `;
     templateCss = `
-      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; padding: 10mm 13mm; color: #0f172a; font-size: 9pt; line-height: 1.38; }
-      .ats-header { text-align: center; margin-bottom: 8px; }
-      .ats-header h1 { font-size: 19pt; font-weight: 800; letter-spacing: 0.7px; margin: 0; color: #0f172a; }
-      .ats-loc { font-size: 9pt; color: #334155; font-weight: 500; margin-top: 2px; }
-      .ats-contacts { font-size: 8.6pt; margin-top: 4px; color: #0f172a; }
-      .ats-contacts a, .rich-link, .proj-link { color: ${accent}; text-decoration: underline; text-underline-offset: 2px; }
-      h2 { font-size: 10pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: ${accent}; border-bottom: 1.3px solid #1e3a8a; padding-bottom: 2px; margin: 10px 0 5px; }
-      .summary { text-align: justify; color: #1e293b; }
-      .entry-sub { font-size: 8.6pt; font-style: italic; color: #475569; margin-top: 1px; }
-      .skills-table { width: 100%; border-collapse: collapse; margin-top: 3px; font-size: 8.5pt; }
-      .skills-table td { border: 1px solid #cbd5e1; padding: 3px 7px; vertical-align: middle; line-height: 1.32; }
-      .skill-cat-cell { width: 135px; font-weight: 700; background: #f8fafc; color: #0f172a; white-space: nowrap; }
-      .skill-val-cell { color: #1e293b; }
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 8mm 14mm; color: #0f172a; font-size: 8.8pt; line-height: 1.34; }
+      .ats-header { text-align: center; margin-bottom: 6px; }
+      .ats-header h1 { font-size: 17pt; font-weight: 800; letter-spacing: 0.6px; margin: 0 0 2px 0; color: #0f172a; }
+      .ats-subline { font-size: 8.8pt; color: #0f172a; margin-top: 1.5px; }
+      .ats-subline a, .rich-link, .proj-link { color: ${accent}; text-decoration: underline; text-underline-offset: 2px; }
+      h2 { font-size: 9.6pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: ${accent}; border-bottom: 1.2px solid #1e3a8a; padding-bottom: 1.5px; margin: 8px 0 3px; }
+      .summary { text-align: justify; color: #1e293b; margin: 0; font-size: 8.8pt; line-height: 1.35; }
+      .entry { margin-bottom: 5px; }
+      .entry-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 9.2pt; }
+      .entry-title { font-weight: 700; color: #0f172a; }
+      .entry-meta { font-size: 8.5pt; font-weight: 500; color: #334155; white-space: nowrap; }
+      .entry-sub { font-size: 8.6pt; font-style: italic; color: #334155; margin: 0 0 1.5px; }
+      .bullets { margin: 1.5px 0 0; padding-left: 17px; font-size: 8.7pt; line-height: 1.33; color: #1e293b; }
+      .bullets li { margin-bottom: 1px; }
     `;
   } else if (template === "classic") {
     const skillsHtml = renderSkillsList(resume.skills, "inline");

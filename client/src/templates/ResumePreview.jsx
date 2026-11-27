@@ -99,40 +99,41 @@ export default function ResumePreview({ resume }) {
   const validEdu = (resume?.education || []).filter((ed) => ed.school || ed.degree);
   const validCerts = (resume?.certifications || []).filter((c) => c.name);
   const validAchievements = (resume?.achievements || []).filter(Boolean);
+  const validLanguages = (resume?.languages || []).map((l) => String(l || "").trim()).filter(Boolean);
 
-  const summaryHeading = resume?.summaryHeading || "OBJECTIVE";
-  const projectsTitle = resume?.projectsTitle || "Projects";
-  const achievementsTitle = resume?.achievementsTitle || "PUBLICATIONS & ACHIEVEMENTS";
+  const summaryHeading = resume?.summaryHeading || "PROFESSIONAL SUMMARY";
+  const projectsTitle = resume?.projectsTitle || "PROJECTS";
+  const achievementsTitle = resume?.achievementsTitle || "HONORS & ACHIEVEMENTS";
 
   const ExperienceSection = ({ headingStyle, showRule = false }) =>
     validExp.length > 0 ? (
-      <section className="mb-3">
+      <section className="mb-2.5">
         <div className={showRule ? "mb-1" : ""}>
-          <h2 style={headingStyle}>Experience</h2>
+          <h2 style={headingStyle}>WORK EXPERIENCE</h2>
           {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
         </div>
-        <div className="mt-1.5 space-y-2">
+        <div className="mt-1 space-y-2">
           {validExp.map((exp, idx) => (
             <div key={idx}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div className="text-[10pt] font-bold text-slate-900">
-                  {exp.role || "Role"}
-                  {exp.company && (
-                    <span className="font-medium text-slate-700"> — {exp.company}</span>
-                  )}
+                <div className="text-[9.2pt] font-bold text-slate-900">
+                  {exp.company || exp.role}
                 </div>
-                <div className="text-[8.5pt] text-slate-600">
+                <div className="text-[8.5pt] font-medium text-slate-700">
                   {[exp.startDate, exp.current ? "Present" : exp.endDate]
                     .filter(Boolean)
                     .join(" – ")}
                   {exp.location ? ` · ${exp.location}` : ""}
                 </div>
               </div>
+              {exp.role && exp.company && (
+                <div className="text-[8.6pt] italic text-slate-800">{exp.role}</div>
+              )}
               {exp.subtitle && (
-                <div className="text-[8.6pt] italic text-slate-600">{exp.subtitle}</div>
+                <div className="text-[8.5pt] italic text-slate-600">{exp.subtitle}</div>
               )}
               {(exp.bullets || []).filter(Boolean).length > 0 && (
-                <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[9pt] leading-snug text-slate-800">
+                <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[8.7pt] leading-snug text-slate-800">
                   {exp.bullets.filter(Boolean).map((b, i) => (
                     <li key={i}>
                       {renderRichText(b.replace(/^[•\-*]\s*/, ""), "", accent)}
@@ -146,63 +147,75 @@ export default function ResumePreview({ resume }) {
       </section>
     ) : null;
 
-  const ProjectsSection = ({ headingStyle, showRule = false, linkTitle = false }) =>
+  const ProjectsSection = ({ headingStyle, showRule = false }) =>
     validProjects.length > 0 ? (
-      <section className="mb-3">
+      <section className="mb-2.5">
         <div className={showRule ? "mb-1" : ""}>
           <h2 style={headingStyle}>{projectsTitle}</h2>
           {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
         </div>
-        <div className="mt-1.5 space-y-2">
+        <div className="mt-1 space-y-2">
           {validProjects.map((pr, idx) => {
-            const pipeIdx = String(pr.name || "").indexOf(" | ");
-            const mainName = pipeIdx > 0 ? pr.name.slice(0, pipeIdx) : pr.name;
-            const tagline = pipeIdx > 0 ? pr.name.slice(pipeIdx) : "";
+            const cleanName = pr.name.replace(/\s*\|\s*(GitHub|Live Demo)(\s*\|\s*(GitHub|Live Demo))?$/i, "");
+            const hasGh = Boolean(pr.link || /GitHub/i.test(pr.name));
+            const ghHref = pr.link ? normalizeUrl(pr.link) : "https://github.com/kuvaleshcd-hue";
+            const hasDemo = Boolean(pr.demoLink || /Live Demo/i.test(pr.name));
+            const demoHref = pr.demoLink ? normalizeUrl(pr.demoLink) : "https://kuvalesh.netlify.app";
+
             return (
               <div key={idx}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="text-[10pt] font-bold text-slate-900">
-                    {linkTitle && pr.link ? (
-                      <a
-                        href={normalizeUrl(pr.link)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="underline underline-offset-2"
-                        style={{ color: accent }}
-                      >
-                        {mainName}
-                      </a>
-                    ) : (
-                      <span>{mainName}</span>
+                  <div className="text-[9.2pt] font-bold text-slate-900">
+                    <span>{cleanName}</span>
+                    {hasGh && (
+                      <span className="font-normal text-slate-700">
+                        {" | "}
+                        <a
+                          href={ghHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-normal underline underline-offset-2"
+                          style={{ color: accent }}
+                        >
+                          GitHub
+                        </a>
+                      </span>
                     )}
-                    {tagline && <span>{tagline}</span>}
-                    {pr.role && (
-                      <span className="font-medium text-slate-600"> ({pr.role})</span>
+                    {hasDemo && (
+                      <span className="font-normal text-slate-700">
+                        {" | "}
+                        <a
+                          href={demoHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-normal underline underline-offset-2"
+                          style={{ color: accent }}
+                        >
+                          Live Demo
+                        </a>
+                      </span>
                     )}
                   </div>
-                  <div className="text-[8.5pt] text-slate-600">
-                    {pr.date || (pr.techStack || []).filter(Boolean).join(" · ")}
-                  </div>
+                  {pr.date && (
+                    <div className="text-[8.5pt] font-medium text-slate-700">
+                      {pr.date}
+                    </div>
+                  )}
                 </div>
                 {pr.subtitle && (
-                  <div className="text-[8.6pt] italic text-slate-600">{pr.subtitle}</div>
+                  <div className="text-[8.5pt] italic text-slate-600">{pr.subtitle}</div>
                 )}
                 {pr.description && (
-                  <p className="mt-0.5 text-[9pt] text-slate-700">{pr.description}</p>
+                  <p className="mt-0.5 text-[8.7pt] text-slate-700">{pr.description}</p>
                 )}
                 {(pr.bullets || []).filter(Boolean).length > 0 && (
-                  <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[9pt] leading-snug text-slate-800">
+                  <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[8.7pt] leading-snug text-slate-800">
                     {pr.bullets.filter(Boolean).map((b, i) => (
                       <li key={i}>
                         {renderRichText(b.replace(/^[•\-*]\s*/, ""), pr.link, accent)}
                       </li>
                     ))}
                   </ul>
-                )}
-                {!linkTitle && pr.link && (
-                  <div className="mt-0.5 text-[8.2pt]" style={{ color: accent }}>
-                    {pr.link}
-                  </div>
                 )}
               </div>
             );
@@ -213,37 +226,31 @@ export default function ResumePreview({ resume }) {
 
   const EducationSection = ({ headingStyle, compact = false, showRule = false }) =>
     validEdu.length > 0 ? (
-      <section className="mb-3">
+      <section className="mb-2.5">
         <div className={showRule ? "mb-1" : ""}>
-          <h2 style={headingStyle}>Education</h2>
+          <h2 style={headingStyle}>EDUCATION</h2>
           {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
         </div>
-        <div className="mt-1.5 space-y-1.5">
+        <div className="mt-1 space-y-1.5">
           {validEdu.map((ed, idx) => (
             <div key={idx}>
-              <div
-                className={
-                  compact
-                    ? "block"
-                    : "flex flex-wrap items-baseline justify-between gap-2"
-                }
-              >
-                <div className="text-[9.6pt] font-bold text-slate-900">
-                  {[ed.degree, ed.field].filter(Boolean).join(" in ") || "Degree"}
-                  {ed.school && (
-                    <span className="font-medium text-slate-700"> — {ed.school}</span>
-                  )}
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="text-[9.2pt] font-bold text-slate-900">
+                  {ed.school || "Institution"}
                 </div>
-                <div className="text-[8.4pt] text-slate-600">
+                <div className="text-[8.5pt] font-medium text-slate-700">
                   {[ed.startDate, ed.endDate].filter(Boolean).join(" – ")}
-                  {ed.gpa ? ` · GPA ${ed.gpa}` : ""}
                 </div>
+              </div>
+              <div className="text-[8.6pt] italic text-slate-800">
+                {[ed.degree, ed.field].filter(Boolean).join(" in ") || "Degree"}
+                {ed.gpa ? ` · GPA ${ed.gpa}` : ""}
               </div>
               {ed.location && (
                 <div className="text-[8.4pt] text-slate-600">{ed.location}</div>
               )}
               {(ed.highlights || []).filter(Boolean).length > 0 && (
-                <ul className="mt-0.5 list-disc pl-4 text-[8.8pt] text-slate-700">
+                <ul className="mt-0.5 list-disc pl-4 text-[8.7pt] text-slate-700">
                   {ed.highlights.filter(Boolean).map((h, i) => (
                     <li key={i}>{h}</li>
                   ))}
@@ -257,12 +264,12 @@ export default function ResumePreview({ resume }) {
 
   const CertSection = ({ headingStyle, showRule = false }) =>
     validCerts.length > 0 ? (
-      <section className="mb-3">
+      <section className="mb-2.5">
         <div className={showRule ? "mb-1" : ""}>
           <h2 style={headingStyle}>Certifications</h2>
           {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
         </div>
-        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[9pt] text-slate-800">
+        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[8.7pt] text-slate-800">
           {validCerts.map((c, idx) => (
             <li key={idx}>
               <strong>{c.name}</strong>
@@ -276,12 +283,12 @@ export default function ResumePreview({ resume }) {
 
   const AchievementsSection = ({ headingStyle, showRule = false }) =>
     validAchievements.length > 0 ? (
-      <section className="mb-3">
+      <section className="mb-2.5">
         <div className={showRule ? "mb-1" : ""}>
           <h2 style={headingStyle}>{achievementsTitle}</h2>
           {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
         </div>
-        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[9pt] leading-snug text-slate-800">
+        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[8.7pt] leading-snug text-slate-800">
           {validAchievements.map((a, idx) => (
             <li key={idx}>{renderRichText(a.replace(/^[•\-*]\s*/, ""), "", accent)}</li>
           ))}
@@ -289,32 +296,54 @@ export default function ResumePreview({ resume }) {
       </section>
     ) : null;
 
-  const SkillsSection = ({ headingStyle, mode = "pills", showRule = false }) =>
+  const LanguagesSection = ({ headingStyle, showRule = false }) =>
+    validLanguages.length > 0 ? (
+      <section className="mb-2.5">
+        <div className={showRule ? "mb-1" : ""}>
+          <h2 style={headingStyle}>LANGUAGES</h2>
+          {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
+        </div>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[8.7pt] leading-snug text-slate-800">
+          <li>{validLanguages.join(", ")}</li>
+        </ul>
+      </section>
+    ) : null;
+
+  const SkillsSection = ({ headingStyle, mode = "bullets", showRule = false }) =>
     validSkills.length > 0 ? (
-      <section className="mb-3">
+      <section className="mb-2.5">
         <div className={showRule ? "mb-1" : ""}>
           <h2 style={headingStyle}>
-            {mode === "table" ? "TECHNICAL SKILLS" : "Skills"}
+            TECHNICAL SKILLS
           </h2>
           {showRule && <div className="h-[1.2px] w-full bg-[#1e3a8a]" />}
         </div>
         {mode === "table" ? (
-          <table className="mt-1.5 w-full border-collapse text-[8.6pt]">
+          <table className="mt-1 w-full border-collapse text-[8.5pt]">
             <tbody>
               {validSkills.map((g, idx) => (
                 <tr key={idx}>
-                  <td className="w-36 border border-slate-300 bg-slate-50 px-2 py-1 font-bold text-slate-900">
+                  <td className="w-36 border border-slate-300 bg-slate-50 px-2 py-0.5 font-bold text-slate-900">
                     {g.category || "Skills"}
                   </td>
-                  <td className="border border-slate-300 px-2 py-1 text-slate-800">
+                  <td className="border border-slate-300 px-2 py-0.5 text-slate-800">
                     {g.items.filter(Boolean).join(", ")}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        ) : mode === "bullets" ? (
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[8.7pt] leading-snug text-slate-800">
+            {validSkills.map((g, idx) => (
+              <li key={idx}>
+                <strong className="text-slate-900">{g.category || "Skills"}:</strong>{" "}
+                {g.items.filter(Boolean).join(", ")}
+              </li>
+            ))}
+          </ul>
         ) : mode === "inline" ? (
-          <div className="space-y-1 text-[9.2pt] text-slate-800">
+          <div className="space-y-1 text-[8.8pt] text-slate-800">
             {validSkills.map((g, idx) => (
               <div key={idx}>
                 <strong className="text-slate-900">{g.category || "Skills"}:</strong>{" "}
@@ -352,18 +381,19 @@ export default function ResumePreview({ resume }) {
 
   if (template === "ats") {
     const headingStyle = {
-      fontSize: "10pt",
+      fontSize: "9.6pt",
       fontWeight: 800,
       textTransform: "uppercase",
-      letterSpacing: "0.05em",
+      letterSpacing: "0.04em",
       color: accent,
       marginBottom: "2px",
     };
 
-    const contactNodes = [];
-    if (p.phone) contactNodes.push(<span key="phone">{p.phone}</span>);
+    const row1 = [];
+    if (p.location) row1.push(<span key="loc">{p.location}</span>);
+    if (p.phone) row1.push(<span key="phone">{p.phone}</span>);
     if (p.email) {
-      contactNodes.push(
+      row1.push(
         <a
           key="email"
           href={`mailto:${p.email}`}
@@ -374,8 +404,10 @@ export default function ResumePreview({ resume }) {
         </a>
       );
     }
+
+    const row2 = [];
     if (p.website) {
-      contactNodes.push(
+      row2.push(
         <a
           key="web"
           href={normalizeUrl(p.website)}
@@ -397,7 +429,7 @@ export default function ResumePreview({ resume }) {
         : p.github.startsWith("GitHub:")
         ? p.github
         : `GitHub: ${p.github}`;
-      contactNodes.push(
+      row2.push(
         <a
           key="gh"
           href={ghHref}
@@ -411,7 +443,7 @@ export default function ResumePreview({ resume }) {
       );
     }
     if (p.linkedin) {
-      contactNodes.push(
+      row2.push(
         <a
           key="li"
           href={normalizeUrl(p.linkedin)}
@@ -426,22 +458,27 @@ export default function ResumePreview({ resume }) {
     }
 
     return (
-      <article className="paper-sheet mx-auto w-full max-w-[210mm] min-h-[297mm] p-7 shadow-lg sm:px-9 sm:py-7">
-        <div className="mb-3 text-center">
-          <div className="text-[20pt] font-extrabold uppercase tracking-wide text-slate-950">
+      <article className="paper-sheet mx-auto w-full max-w-[210mm] min-h-[297mm] p-6 shadow-lg sm:px-8 sm:py-6 text-[8.8pt] leading-[1.35]">
+        <div className="mb-2 text-center">
+          <div className="text-[17pt] font-extrabold uppercase tracking-wide text-slate-950">
             {p.fullName || "YOUR NAME"}
           </div>
-          {p.location && (
-            <div className="mt-0.5 text-[9.5pt] font-medium text-slate-700">
-              {p.location}
+          {row1.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-[8.8pt] text-slate-800">
+              {row1.map((item, i) => (
+                <span key={i} className="inline-flex items-center gap-2">
+                  {i > 0 && <span className="text-slate-400">|</span>}
+                  {item}
+                </span>
+              ))}
             </div>
           )}
-          {contactNodes.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[8.8pt] text-slate-900">
-              {contactNodes.map((node, i) => (
+          {row2.length > 0 && (
+            <div className="mt-0.5 flex flex-wrap items-center justify-center gap-x-2 text-[8.8pt] text-slate-800">
+              {row2.map((item, i) => (
                 <span key={i} className="inline-flex items-center gap-2">
-                  {i > 0 && <span className="text-slate-400">•</span>}
-                  {node}
+                  {i > 0 && <span className="text-slate-400">|</span>}
+                  {item}
                 </span>
               ))}
             </div>
@@ -449,23 +486,23 @@ export default function ResumePreview({ resume }) {
         </div>
 
         {resume?.summary && (
-          <section className="mb-3">
+          <section className="mb-2.5">
             <div className="mb-1">
               <h2 style={headingStyle}>{summaryHeading}</h2>
               <div className="h-[1.2px] w-full bg-[#1e3a8a]" />
             </div>
-            <p className="mt-1 text-justify text-[9pt] leading-relaxed text-slate-800">
+            <p className="mt-1 text-justify text-[8.8pt] leading-relaxed text-slate-800">
               {resume.summary}
             </p>
           </section>
         )}
 
         <EducationSection headingStyle={headingStyle} showRule />
-        <ProjectsSection headingStyle={headingStyle} showRule linkTitle />
-        <SkillsSection headingStyle={headingStyle} mode="table" showRule />
+        <SkillsSection headingStyle={headingStyle} mode="bullets" showRule />
         <ExperienceSection headingStyle={headingStyle} showRule />
-        <CertSection headingStyle={headingStyle} showRule />
+        <ProjectsSection headingStyle={headingStyle} showRule />
         <AchievementsSection headingStyle={headingStyle} showRule />
+        <LanguagesSection headingStyle={headingStyle} showRule />
       </article>
     );
   }
