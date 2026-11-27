@@ -73,7 +73,7 @@ hi-Resume/
 - **MongoDB** running locally (`mongodb://127.0.0.1:27017`)
 - **Ollama** running locally with Qwen 2.5 7B (`ollama pull qwen2.5:7b`)
 
-### 2. Configure & Run Backend (`http://localhost:5000`)
+### 2. Configure & Run Backend (`http://localhost:5001`)
 ```bash
 cd server
 cp .env.example .env
