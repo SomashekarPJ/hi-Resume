@@ -12,14 +12,12 @@ import {
   Sparkles,
   Target,
   Trash2,
-  UserCheck,
   Wand2,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { aiApi, coverLetterApi, resumeApi } from "../services/api";
 import {
   createEmptyResume,
-  createKuvaleshPreset,
   createSampleResume,
 } from "../utils/resumeDefaults";
 import { ConfirmDialog, ModalDialog } from "../components/ConfirmDialog";
@@ -76,15 +74,6 @@ export default function DashboardPage() {
   const handleCreateSample = async () => {
     try {
       const { resume } = await resumeApi.create(createSampleResume(user));
-      navigate(`/builder/${resume._id}`);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleCreateKuvaleshPreset = async () => {
-    try {
-      const { resume } = await resumeApi.create(createKuvaleshPreset());
       navigate(`/builder/${resume._id}`);
     } catch (err) {
       setError(err.message);
@@ -203,14 +192,6 @@ export default function DashboardPage() {
           </button>
           <button
             type="button"
-            onClick={handleCreateKuvaleshPreset}
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold hover:bg-[var(--bg-muted)]"
-          >
-            <UserCheck className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />
-            <span>Kuvalesh ATS Preset</span>
-          </button>
-          <button
-            type="button"
             onClick={handleCreateBlank}
             className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-semibold hover:bg-[var(--bg-muted)]"
           >
@@ -311,7 +292,7 @@ export default function DashboardPage() {
             <h3 className="text-base font-semibold">No resumes created yet</h3>
             <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
               Let Qwen 2.5 generate a draft from your GitHub profile and background notes, or
-              load the Kuvalesh ATS preset to inspect the 2-column skills layout right away.
+              start from scratch with a blank resume.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <button
@@ -324,11 +305,11 @@ export default function DashboardPage() {
               </button>
               <button
                 type="button"
-                onClick={handleCreateKuvaleshPreset}
+                onClick={handleCreateBlank}
                 className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-semibold hover:bg-[var(--bg-muted)]"
               >
-                <UserCheck className="h-4 w-4" aria-hidden="true" />
-                <span>Load Kuvalesh ATS Preset</span>
+                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+                <span>Blank Resume</span>
               </button>
             </div>
           </div>
